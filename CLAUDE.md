@@ -59,12 +59,13 @@ Rules are stored under `storage.local["rules"]` as an array of:
   a URL at redirect time. Redirects always land on `to` as given (its own
   path, if any) — the original request's path/query/hash is dropped, not
   appended.
-- `enabled` — always `true` for new rules; the panel has no toggle, so
-  rules can't be switched off by hand (explicit UX decision).
+- `enabled` — always `true` for new rules and ignored when matching; the
+  panel has no toggle, so rules can't be switched off by hand (explicit UX
+  decision). Older stored rules may still carry `false`.
 - `disabledUntil` — epoch ms; set when a rule is paused via the
   post-redirect pause button (the panel has no way to start a pause, only
-  to extend one already running) — it's written straight into storage. A rule is active only if `enabled` is
-  true AND (`disabledUntil` is null or in the past).
+  to extend one already running) — it's written straight into storage. A rule is active if `disabledUntil`
+  is null or in the past.
 
 `DEFAULT_RULES` (in `shared/rules-core.js`) is seeded into storage exactly
 once, ever, on first run — tracked by a separate `seeded` flag so deleting
@@ -82,8 +83,8 @@ redirects any currently-active tab that's already sitting on the rule's
 `fromHost` — otherwise a dormant tab open before the pause ended wouldn't
 trigger a new `main_frame` request and would sit un-redirected until the
 user next navigated. Safari has no `browser.alarms`; it covers the same
-gap with a `visibilitychange`/`pageshow` recheck instead (see the Safari
-README).
+gap with an in-page timer set for the pause's end plus a
+`visibilitychange`/`pageshow` recheck instead (see the Safari README).
 
 ## Conventions / constraints to preserve
 

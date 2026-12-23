@@ -53,11 +53,11 @@ change the landing URL and `sessionStorage` doesn't cross origins.
 
 ## Known differences from the Firefox extension
 
-- **No `browser.alarms`** — a paused rule resumes the next time the
-  userscript runs on that page: on load, or when the tab becomes visible
-  again (`visibilitychange`/`pageshow`), instead of via an alarm waking a
-  dormant tab. Functionally equivalent for a tab you actually return to; a
-  tab left open and never revisited just won't redirect until you do.
+- **No `browser.alarms`** — a paused rule resumes via an in-page timer set
+  for the end of the pause (redirecting only if the tab is visible then), on
+  load, or when the tab becomes visible again
+  (`visibilitychange`/`pageshow`), instead of via an alarm waking a dormant
+  tab. A tab left open and never revisited just won't redirect until you do.
 - **Redirect happens via `location.replace()`, not a blocked network
   request** — the redirect check is async (a `GM.getValue` storage
   round-trip), so instead of an inconsistent flash of the original page's

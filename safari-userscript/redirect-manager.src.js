@@ -109,23 +109,39 @@
       else document.addEventListener("DOMContentLoaded", start, { once: true });
     }
 
-    // browser.alarms isn't available to a userscript, so a paused rule
-    // can't be woken by an alarm while its tab sits dormant. Instead,
-    // recheck only when the tab is actually being looked at again — that's
-    // the only moment a stale redirect would be observable — rather than
-    // polling on a timer regardless of whether anyone's there.
+    // browser.alarms isn't available to a userscript, so recheck when a
+    // pause on this host is due to end (the tab may be in use the whole
+    // time, with in-app navigation that never reruns this script), and when
+    // the tab is looked at again (timers can stall while it's dormant).
+    let resumeTimer = null;
+    function scheduleResume(currentRules) {
+      clearTimeout(resumeTimer);
+      const endTimes = currentRules
+        .filter((r) => hostMatches(hostname, r.fromHost) && r.disabledUntil > Date.now())
+        .map((r) => r.disabledUntil);
+      if (!endTimes.length) return;
+      resumeTimer = setTimeout(() => {
+        // A hidden tab is left alone; visibilitychange picks it up.
+        if (document.visibilityState === "visible") recheckRedirect();
+      }, Math.min(...endTimes) - Date.now());
+    }
+
     async function recheckRedirect() {
       const currentRules = await getRules();
       const m = pickRedirect(currentRules, hostname, location.href);
       if (m) {
         await gmSet(JUST_REDIRECTED_KEY, { url: m.redirectUrl, ruleId: m.rule.id, at: Date.now() });
         location.replace(m.redirectUrl);
+        return;
       }
+      // Still paused (e.g. extended since the timer was set) — wait again.
+      scheduleResume(currentRules);
     }
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "visible") recheckRedirect();
     });
     window.addEventListener("pageshow", recheckRedirect);
+    scheduleResume(rules);
   }
 
   main();

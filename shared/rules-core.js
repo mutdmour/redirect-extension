@@ -42,9 +42,9 @@ function extractHost(value) {
 }
 
 function isRuleActive(rule) {
-  if (!rule.enabled) return false;
-  if (rule.disabledUntil && rule.disabledUntil > Date.now()) return false;
-  return true;
+  // `enabled` is deliberately ignored: the panel once had a toggle, and a
+  // rule saved as off would otherwise stay off with no way to turn it on.
+  return !(rule.disabledUntil && rule.disabledUntil > Date.now());
 }
 
 function hostMatches(hostname, fromHost) {
